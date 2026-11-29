@@ -77,6 +77,21 @@
 
   /* ---------- KPIs ---------- */
   const K = {};
+  K.headcount_budget = (ix, fy, f) => {
+    const rows = openPositions(ix, fy.end, f);
+    const hc = headcountOn(ix, fy.end, f);
+    return { value: pct(hc, rows.length), num: hc, den: rows.length,
+      note: `${hc} people in post / ${rows.length} budgeted positions on ${C.iso(fy.end)}. Over 100% means over budget` };
+  };
+  K.exit_themes = (ix, fy, f) => {
+    const ex = exitsIn(ix, fy, f, e => e.exit_theme != null);
+    const counts = {};
+    ex.forEach(e => { counts[e.exit_theme] = (counts[e.exit_theme] || 0) + 1; });
+    const top = Object.entries(counts).sort((a, b) => b[1] - a[1]);
+    if (!top.length) return { value: null, label: null, note: 'No exit interviews recorded' };
+    return { value: pct(top[0][1], ex.length), label: top[0][0],
+      note: top.slice(0, 3).map(([t, n]) => `${t} ${n} (${pct(n, ex.length).toFixed(0)}%)`).join(', ') + ` of ${ex.length} exit interviews` };
+  };
   K.vacancy_rate = (ix, fy, f) => {
     const rows = openPositions(ix, fy.end, f); const vacant = rows.filter(x => !x.filled).length;
     return { value: pct(vacant, rows.length), num: vacant, den: rows.length, note: `${vacant} vacant of ${rows.length} approved positions on ${C.iso(fy.end)}` };
@@ -158,39 +173,53 @@
   function fmtInt(n) { return Math.round(n).toLocaleString('en-US'); }
 
   /* ---------- registry ---------- */
+  const STAGES = [
+    { name: 'Workforce planning', sub: 'Headcount vs budget' },
+    { name: 'Recruitment', sub: 'Requisition to offer' },
+    { name: 'Onboarding', sub: 'Probation, first 90 days' },
+    { name: 'Performance', sub: 'Goals, reviews, feedback' },
+    { name: 'Learning and growth', sub: 'Training, promotions' },
+    { name: 'Reward and retention', sub: 'Pay, benefits, engagement' },
+    { name: 'Exit', sub: 'Resignation to clearance' },
+  ];
+  // core: the headline KPIs for each stage. Supporting KPIs add context in the scorecard.
   const KPIS = [
-    { id: 'vacancy_rate', stage: 'Planning', name: 'Vacancy rate', unit: '%', target: 10, dir: 'down',
+    { id: 'headcount_budget', stage: 'Workforce planning', name: 'Headcount vs budget', unit: '%', target: 95, dir: 'up', core: true,
+      formula: 'People in post ÷ approved, budgeted positions × 100, on the last day of the year. Over 100% means over budget.' },
+    { id: 'vacancy_rate', stage: 'Workforce planning', name: 'Vacancy rate', unit: '%', target: 10, dir: 'down', core: true,
       formula: 'Vacant approved positions ÷ approved positions × 100, measured on the last day of the year.' },
-    { id: 'vacancies_60', stage: 'Planning', name: 'Vacancies open > 60 days', unit: 'count', target: 10, dir: 'down',
-      formula: 'Vacant positions where days since the last occupant left (or since approval) > 60.' },
-    { id: 'cost_per_head', stage: 'Planning', name: 'Cost per head', unit: 'ETB', target: null, dir: 'down',
+    { id: 'cost_per_head', stage: 'Workforce planning', name: 'Staff cost per head', unit: 'ETB', target: null, dir: 'down', core: true,
       formula: '(Gross + allowances + overtime + employer pension + bonus + benefits + training) ÷ average headcount.' },
-    { id: 'time_to_hire', stage: 'Recruitment', name: 'Time to hire', unit: 'days', target: 30, dir: 'down',
+    { id: 'vacancies_60', stage: 'Workforce planning', name: 'Vacancies open > 60 days', unit: 'count', target: 10, dir: 'down', core: false,
+      formula: 'Vacant positions where days since the last occupant left (or since approval) > 60.' },
+    { id: 'time_to_hire', stage: 'Recruitment', name: 'Time to hire', unit: 'days', target: 30, dir: 'down', core: true,
       formula: 'Median days from requisition approved to offer accepted, for hires closed in the year.' },
-    { id: 'cost_per_hire', stage: 'Recruitment', name: 'Cost per hire', unit: 'ETB', target: 10000, dir: 'down',
+    { id: 'cost_per_hire', stage: 'Recruitment', name: 'Cost per hire', unit: 'ETB', target: 10000, dir: 'down', core: true,
       formula: 'Recruitment spend (ads, agency, interviews) on filled requisitions ÷ number of hires.' },
-    { id: 'offer_acceptance', stage: 'Recruitment', name: 'Offer acceptance', unit: '%', target: 80, dir: 'up',
+    { id: 'offer_acceptance', stage: 'Recruitment', name: 'Offer acceptance', unit: '%', target: 80, dir: 'up', core: true,
       formula: 'Offers accepted ÷ offers made, for requisitions filled in the year.' },
-    { id: 'retention_90', stage: 'Onboarding', name: '90-day retention', unit: '%', target: 90, dir: 'up',
+    { id: 'retention_90', stage: 'Onboarding', name: '90-day retention', unit: '%', target: 90, dir: 'up', core: true,
       formula: 'Of hires whose 90th day falls in the year, % still employed on day 90.' },
-    { id: 'probation_pass', stage: 'Onboarding', name: 'Probation pass rate', unit: '%', target: 85, dir: 'up',
+    { id: 'probation_pass', stage: 'Onboarding', name: 'Probation pass rate', unit: '%', target: 85, dir: 'up', core: true,
       formula: 'Of probations ending in the year (60 working days, Proclamation 1156/2019), % confirmed. Permanent staff only.' },
-    { id: 'goals_achieved', stage: 'Performance', name: 'Goals achieved', unit: '%', target: 75, dir: 'up',
+    { id: 'goals_achieved', stage: 'Performance', name: '% of goals achieved', unit: '%', target: 75, dir: 'up', core: true,
       formula: 'Goals met ÷ goals set, across completed reviews due in the year.' },
-    { id: 'reviews_on_time', stage: 'Performance', name: 'Reviews completed on time', unit: '%', target: 90, dir: 'up',
+    { id: 'reviews_on_time', stage: 'Performance', name: 'Review completion on time', unit: '%', target: 90, dir: 'up', core: true,
       formula: 'Reviews completed on or before the due date ÷ reviews due in the year.' },
-    { id: 'training_hours', stage: 'Learning', name: 'Training hours per employee', unit: 'hours', target: 16, dir: 'up',
+    { id: 'training_hours', stage: 'Learning and growth', name: 'Training hours per employee', unit: 'hours', target: 16, dir: 'up', core: true,
       formula: 'Training hours delivered in the year ÷ average headcount.' },
-    { id: 'promotion_rate', stage: 'Learning', name: 'Internal promotion rate', unit: '%', target: 5, dir: 'up',
+    { id: 'promotion_rate', stage: 'Learning and growth', name: 'Internal promotion rate', unit: '%', target: 5, dir: 'up', core: true,
       formula: 'Internal promotions in the year ÷ average headcount × 100.' },
-    { id: 'turnover', stage: 'Retention', name: 'Turnover rate', unit: '%', target: 20, dir: 'down',
+    { id: 'turnover', stage: 'Reward and retention', name: 'Turnover rate', unit: '%', target: 20, dir: 'down', core: true,
       formula: 'All exits in the year ÷ average headcount × 100. Average headcount = mean of the 12 month-end counts.' },
-    { id: 'payroll_revenue', stage: 'Retention', name: 'Staff cost % of revenue', unit: '%', target: 22, dir: 'down',
-      formula: 'Total staff cost ÷ revenue × 100. Not available when filtering by contract type.' },
-    { id: 'revenue_per_head', stage: 'Retention', name: 'Revenue per head', unit: 'ETB', target: null, dir: 'up',
+    { id: 'payroll_revenue', stage: 'Reward and retention', name: 'Payroll as % of revenue', unit: '%', target: 22, dir: 'down', core: true,
+      formula: 'Total staff cost (payroll, pension, benefits, training) ÷ revenue × 100. Not available when filtering by contract type.' },
+    { id: 'revenue_per_head', stage: 'Reward and retention', name: 'Revenue per head', unit: 'ETB', target: null, dir: 'up', core: false,
       formula: 'Revenue ÷ average headcount.' },
-    { id: 'regretted', stage: 'Exit', name: 'Regretted attrition', unit: '%', target: 6, dir: 'down',
+    { id: 'regretted', stage: 'Exit', name: 'Regretted attrition', unit: '%', target: 6, dir: 'down', core: true,
       formula: 'Voluntary exits of people the company wanted to keep ÷ average headcount × 100.' },
+    { id: 'exit_themes', stage: 'Exit', name: 'Exit interview themes', unit: 'theme', target: null, dir: null, core: true,
+      formula: 'Most common reason given in exit interviews, as a share of voluntary leavers interviewed in the year.' },
   ];
   KPIS.forEach(k => { k.fn = K[k.id]; });
 
@@ -225,6 +254,6 @@
     return Object.entries(counts).sort((a, b) => b[1] - a[1]).map(([label, value]) => ({ label, value }));
   }
 
-  NS.engine = { buildIndex, KPIS, K, status, headcountOn, avgHeadcount, exitsIn, monthlyHeadcount,
+  NS.engine = { buildIndex, STAGES, KPIS, K, status, headcountOn, avgHeadcount, exitsIn, monthlyHeadcount,
     monthlyFlows, byDivision, exitThemes, match };
 })(typeof window !== 'undefined' ? window.HRKPI : globalThis.HRKPI);

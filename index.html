@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>HR KPI dashboard - demo</title>
-  <meta name="description" content="End-to-end HR KPI demo for Ethiopian companies: Ethiopian fiscal year, probation in working days, 16 lifecycle KPIs.">
+  <meta name="description" content="End-to-end HR KPI demo for Ethiopian companies: Ethiopian fiscal year, probation in working days, 18 lifecycle KPIs.">
   <link rel="stylesheet" href="assets/styles.css">
 </head>
 <body>
@@ -35,6 +35,12 @@
 
     <section id="tiles" class="tiles" aria-label="Headline figures"></section>
 
+    <section class="card">
+      <h2>HR lifecycle</h2>
+      <p class="hint">The headline KPIs for each stage, from planning to exit. Click a KPI to open its details in the scorecard.</p>
+      <div id="lifecycle" class="lifecycle"></div>
+    </section>
+
     <section class="grid">
       <article class="card"><h2>Headcount at month end</h2><p class="hint">Ethiopian months, Hamle to Sene</p><div id="c-headcount"></div></article>
       <article class="card"><h2>Hires and exits by month</h2>
@@ -46,11 +52,11 @@
 
     <section class="card">
       <div class="row-head">
-        <div><h2>KPI scorecard</h2><p class="hint">Click a KPI to see how it is calculated and the split by division. Targets are editable and saved in this browser.</p></div>
+        <div><h2>KPI scorecard</h2><p class="hint">All KPIs by lifecycle stage. Click a KPI to see how it is calculated and the split by division. Targets are editable and saved in this browser.</p></div>
         <button id="reset-targets" class="btn ghost" type="button">Reset targets</button>
       </div>
       <div class="table-wrap"><table id="kpi-table" class="table">
-        <thead><tr><th>Stage</th><th>KPI</th><th class="num">Value</th><th class="num">vs last year</th><th class="num">Target</th><th>Status</th></tr></thead>
+        <thead><tr><th>KPI</th><th class="num">Value</th><th class="num">vs last year</th><th class="num">Target</th><th>Status</th></tr></thead>
         <tbody></tbody>
       </table></div>
     </section>

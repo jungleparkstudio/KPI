@@ -207,6 +207,13 @@ def open_positions(db, day, division_id=None, emp_type=None):
 # ---------------------------------------------------------------------------
 
 # --- Workforce planning ----------------------------------------------------
+def headcount_vs_budget(db, start, end, division_id=None, emp_type=None):
+    """People in post / approved budgeted positions, on `end`. Over 100% = over budget."""
+    rows = open_positions(db, end, division_id, emp_type)
+    hc = headcount_on(db, end, division_id, emp_type)
+    return {"value": pct(hc, len(rows)), "unit": "%", "in_post": hc, "budgeted": len(rows)}
+
+
 def vacancy_rate(db, start, end, division_id=None, emp_type=None):
     """Vacant approved positions / total approved positions, measured on `end`."""
     rows = open_positions(db, end, division_id, emp_type)
@@ -404,23 +411,24 @@ def exit_themes(db, start, end, division_id=None, emp_type=None):
 # ---------------------------------------------------------------------------
 # (stage, name, function, target, direction)  direction: 'up' = higher is better
 KPIS = [
-    ("Planning",    "Vacancy rate",              vacancy_rate,                10,  "down"),
-    ("Planning",    "Vacancies > 60 days",       vacancies_over_60_days,       0,  "down"),
-    ("Planning",    "Cost per head",             cost_per_head,          None,  "down"),
-    ("Recruitment", "Time to hire",              time_to_hire,                30,  "down"),
-    ("Recruitment", "Cost per hire",             cost_per_hire,           None,  "down"),
-    ("Recruitment", "Offer acceptance",          offer_acceptance_rate,       85,  "up"),
-    ("Onboarding",  "90-day retention",          early_retention_90,          90,  "up"),
-    ("Onboarding",  "Probation pass rate",       probation_pass_rate,         85,  "up"),
-    ("Performance", "Goals achieved",            goals_achieved,              80,  "up"),
-    ("Performance", "Reviews on time",           review_completion_on_time,   95,  "up"),
-    ("Learning",    "Training hrs / employee",   training_hours_per_employee, 16,  "up"),
-    ("Learning",    "Internal promotion rate",   internal_promotion_rate,      5,  "up"),
-    ("Retention",   "Turnover rate",             turnover_rate,               15,  "down"),
-    ("Retention",   "Payroll % of revenue",      payroll_pct_revenue,         20,  "down"),
-    ("Retention",   "Revenue per head",          revenue_per_head,         None,  "up"),
-    ("Exit",        "Regretted attrition",       regretted_attrition,          5,  "down"),
-    ("Exit",        "Top exit themes",           exit_themes,              None,  None),
+    ("Workforce planning", "Headcount vs budget",        headcount_vs_budget,          95, "up"),
+    ("Workforce planning", "Vacancy rate",               vacancy_rate,                 10, "down"),
+    ("Workforce planning", "Staff cost per head",        cost_per_head,              None, "down"),
+    ("Workforce planning", "Vacancies > 60 days",        vacancies_over_60_days,       10, "down"),
+    ("Recruitment",        "Time to hire",               time_to_hire,                 30, "down"),
+    ("Recruitment",        "Cost per hire",              cost_per_hire,             10000, "down"),
+    ("Recruitment",        "Offer acceptance",           offer_acceptance_rate,        80, "up"),
+    ("Onboarding",         "90-day retention",           early_retention_90,           90, "up"),
+    ("Onboarding",         "Probation pass rate",        probation_pass_rate,          85, "up"),
+    ("Performance",        "% of goals achieved",        goals_achieved,               75, "up"),
+    ("Performance",        "Review completion on time",  review_completion_on_time,    90, "up"),
+    ("Learning & growth",  "Training hrs / employee",    training_hours_per_employee,  16, "up"),
+    ("Learning & growth",  "Internal promotion rate",    internal_promotion_rate,       5, "up"),
+    ("Reward & retention", "Turnover rate",              turnover_rate,                20, "down"),
+    ("Reward & retention", "Payroll as % of revenue",    payroll_pct_revenue,          22, "down"),
+    ("Reward & retention", "Revenue per head",           revenue_per_head,           None, "up"),
+    ("Exit",               "Regretted attrition",        regretted_attrition,           6, "down"),
+    ("Exit",               "Exit interview themes",      exit_themes,                None, None),
 ]
 
 
@@ -544,9 +552,9 @@ def fmt(v):
 
 def print_report(rows, title):
     print(f"\n{title}\n" + "-" * len(title))
-    print(f"{'Stage':<12} {'KPI':<26} {'Value':>14} {'Unit':<16} {'Target':>7}  Status")
+    print(f"{'Stage':<19} {'KPI':<27} {'Value':>14} {'Unit':<16} {'Target':>7}  Status")
     for r in rows:
-        print(f"{r['stage']:<12} {r['kpi']:<26} {fmt(r['value']):>14} {r['unit']:<16} "
+        print(f"{r['stage']:<19} {r['kpi']:<27} {fmt(r['value']):>14} {r['unit']:<16} "
               f"{fmt(r['target']):>7}  {r['status']}")
 
 

@@ -8,7 +8,8 @@ GitHub Pages. No server, no database, no build step.
 
 **What it does**
 
-- 16 HR KPIs calculated live, each with its formula, target, status and change on last year
+- An HR lifecycle view: 7 stages from workforce planning to exit, each with its headline KPIs
+- 18 HR KPIs calculated live, each with its formula, target, status and change on last year
 - Ethiopian fiscal year (Hamle 1 to Sene 30) with Ethiopian month labels; dates shown in both calendars
 - Probation counted as **60 working days** from day one (Labour Proclamation 1156/2019, art. 11), skipping Sundays and public holidays
 - Filters by fiscal year, division and permanent vs temporary staff
@@ -78,24 +79,28 @@ probation end and exit must be recorded every time.
 
 ## KPI definitions
 
-| Stage | KPI | Formula |
-|---|---|---|
-| Planning | Vacancy rate | Vacant approved positions ÷ approved positions × 100, on the last day of the year |
-| Planning | Vacancies open > 60 days | Vacant positions where days since the last person left (or since approval) > 60 |
-| Planning | Cost per head | (Payroll + benefits + employer pension + training) ÷ average headcount |
-| Recruitment | Time to hire | Median days from requisition approved to offer accepted |
-| Recruitment | Cost per hire | Recruitment spend on filled requisitions ÷ hires |
-| Recruitment | Offer acceptance | Offers accepted ÷ offers made |
-| Onboarding | 90-day retention | Of hires whose 90th day falls in the year, % still employed on day 90 |
-| Onboarding | Probation pass rate | Of probations ending in the year, % confirmed |
-| Performance | Goals achieved | Goals met ÷ goals set, completed reviews |
-| Performance | Reviews completed on time | Reviews done by the due date ÷ reviews due |
-| Learning | Training hours per employee | Training hours ÷ average headcount |
-| Learning | Internal promotion rate | Promotions ÷ average headcount × 100 |
-| Retention | Turnover rate | Exits ÷ average headcount × 100 |
-| Retention | Staff cost % of revenue | Total staff cost ÷ revenue × 100 |
-| Retention | Revenue per head | Revenue ÷ average headcount |
-| Exit | Regretted attrition | Regretted voluntary exits ÷ average headcount × 100 |
+The app follows the HR lifecycle. Each stage has its headline KPIs; two supporting KPIs add context.
+
+| Stage | Focus | KPI | Formula |
+|---|---|---|---|
+| 1. Workforce planning | Headcount vs budget | Headcount vs budget | People in post ÷ approved budgeted positions × 100 (over 100% = over budget) |
+| | | Vacancy rate | Vacant approved positions ÷ approved positions × 100, on the last day of the year |
+| | | Staff cost per head | (Payroll + benefits + employer pension + training) ÷ average headcount |
+| | | *Vacancies open > 60 days* (supporting) | Vacant positions where days since the last person left (or since approval) > 60 |
+| 2. Recruitment | Requisition to offer | Time to hire | Median days from requisition approved to offer accepted |
+| | | Cost per hire | Recruitment spend on filled requisitions ÷ hires |
+| | | Offer acceptance | Offers accepted ÷ offers made |
+| 3. Onboarding | Probation, first 90 days | 90-day retention | Of hires whose 90th day falls in the year, % still employed on day 90 |
+| | | Probation pass rate | Of probations (60 working days) ending in the year, % confirmed |
+| 4. Performance | Goals, reviews, feedback | % of goals achieved | Goals met ÷ goals set, completed reviews |
+| | | Review completion on time | Reviews done by the due date ÷ reviews due |
+| 5. Learning and growth | Training, promotions | Training hours per employee | Training hours ÷ average headcount |
+| | | Internal promotion rate | Promotions ÷ average headcount × 100 |
+| 6. Reward and retention | Pay, benefits, engagement | Turnover rate | Exits ÷ average headcount × 100 |
+| | | Payroll as % of revenue | Total staff cost ÷ revenue × 100 |
+| | | *Revenue per head* (supporting) | Revenue ÷ average headcount |
+| 7. Exit | Resignation to clearance | Regretted attrition | Regretted voluntary exits ÷ average headcount × 100 |
+| | | Exit interview themes | Most common exit reason, as a share of leavers interviewed |
 
 Average headcount is the mean of the 12 month-end headcounts. A person is counted on a day if
 hired on or before it and not yet exited.

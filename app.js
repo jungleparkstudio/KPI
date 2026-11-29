@@ -40,6 +40,17 @@
       default: return int(v);
     }
   }
+  function valueText(k, r, compact) {
+    if (k.unit === 'theme') return r.label ? `${esc(r.label)} (${r.value.toFixed(0)}%)` : '–';
+    return fmt(r.value, k.unit, compact);
+  }
+  function resultDelta(k, cur, prev) {
+    if (k.unit === 'theme') {
+      if (!cur.label || !prev.label) return '<span class="delta">–</span>';
+      return `<span class="delta">${cur.label === prev.label ? 'same as last year' : 'was ' + esc(prev.label)}</span>`;
+    }
+    return deltaHTML(cur.value, prev.value, k);
+  }
   function deltaHTML(cur, prev, k) {
     if (cur == null || prev == null) return '<span class="delta">–</span>';
     const d = cur - prev;
@@ -78,6 +89,7 @@
 
     const results = E.KPIS.map(k => ({ k, cur: k.fn(ix, fy, f), prev: k.fn(ix, prev, f) }));
     renderTiles(fy, prev, f, results);
+    renderLifecycle(results);
     renderCharts(fy, f);
     renderTable(results, fy, f);
     renderRecords(fy, f);
@@ -113,25 +125,44 @@
     else CH.hBars($('c-themes'), { rows: th, fmt: int, title: 'Top reasons for leaving' });
   }
 
+  function renderLifecycle(results) {
+    $('lifecycle').innerHTML = E.STAGES.map((st, i) => {
+      const items = results.filter(r => r.k.stage === st.name && r.k.core).map(({ k, cur }) => {
+        const s = k.unit === 'theme' ? 'none' : E.status(cur.value, targetOf(k), k.dir);
+        return `<button type="button" class="lc-kpi" data-goto="${k.id}">
+          <span class="lc-name">${k.name}</span>
+          <span class="lc-val"><span class="dot ${s}" aria-hidden="true"></span>${valueText(k, cur, true)}</span>
+          <span class="sr-only">${STATUS[s][1]}</span></button>`;
+      }).join('');
+      return `<div class="stage"><div class="stage-head"><span class="num">${i + 1}</span><div>
+        <div class="stage-name">${st.name}</div><div class="stage-sub">${st.sub}</div></div></div>${items}</div>`;
+    }).join('');
+  }
+
   function renderTable(results, fy, f) {
     const tb = $('kpi-table').querySelector('tbody');
-    tb.innerHTML = results.map(({ k, cur, prev }) => {
-      const t = targetOf(k), s = E.status(cur.value, t, k.dir), open = state.open.has(k.id);
-      let row = `<tr class="kpi${open ? ' open' : ''}" data-id="${k.id}" tabindex="0" aria-expanded="${open}">
-        <td class="stage">${k.stage}</td><td>${k.name}</td><td class="num"><b>${fmt(cur.value, k.unit)}</b></td>
-        <td class="num">${deltaHTML(cur.value, prev.value, k)}</td>
-        <td class="num"><input type="number" step="any" data-target="${k.id}" value="${t ?? ''}" placeholder="none" aria-label="Target for ${k.name}"></td>
-        <td>${pill(s)}</td></tr>`;
-      if (open) {
-        const split = db.divisions.map(d => {
-          const v = k.fn(ix, fy, { ...f, division: d.id }).value;
-          return `<span>${d.name}<b>${fmt(v, k.unit, true)}</b></span>`;
-        }).join('');
-        row += `<tr class="detail"><td colspan="6"><div><b>Formula:</b> ${esc(k.formula)}</div>
-          <div><b>This selection:</b> ${esc(cur.note)}. Target is ${k.dir === 'down' ? 'a maximum' : 'a minimum'}.</div>
-          <div class="split">${split}</div></td></tr>`;
-      }
-      return row;
+    tb.innerHTML = E.STAGES.map((st, i) => {
+      const head = `<tr class="stage-row"><td colspan="5"><b>${i + 1} · ${st.name}</b><span>${st.sub}</span></td></tr>`;
+      return head + results.filter(r => r.k.stage === st.name).map(({ k, cur, prev }) => {
+        const t = targetOf(k), s = k.unit === 'theme' ? 'none' : E.status(cur.value, t, k.dir), open = state.open.has(k.id);
+        const targetCell = k.unit === 'theme' ? '<span class="delta">–</span>' :
+          `<input type="number" step="any" data-target="${k.id}" value="${t ?? ''}" placeholder="none" aria-label="Target for ${k.name}">`;
+        let row = `<tr class="kpi${open ? ' open' : ''}" id="kpi-${k.id}" data-id="${k.id}" tabindex="0" aria-expanded="${open}">
+          <td>${k.name}${k.core ? '' : ' <span class="tag">supporting</span>'}</td><td class="num"><b>${valueText(k, cur)}</b></td>
+          <td class="num">${resultDelta(k, cur, prev)}</td>
+          <td class="num">${targetCell}</td>
+          <td>${pill(s)}</td></tr>`;
+        if (open) {
+          const split = db.divisions.map(d => {
+            const r = k.fn(ix, fy, { ...f, division: d.id });
+            return `<span>${d.name}<b>${valueText(k, r, true)}</b></span>`;
+          }).join('');
+          row += `<tr class="detail"><td colspan="5"><div><b>Formula:</b> ${esc(k.formula)}</div>
+            <div><b>This selection:</b> ${esc(cur.note)}.${t != null && k.dir ? ` Target is ${k.dir === 'down' ? 'a maximum' : 'a minimum'}.` : ''}</div>
+            <div class="split">${split}</div></td></tr>`;
+        }
+        return row;
+      }).join('');
     }).join('');
     $('defs').innerHTML = E.KPIS.map(k => `<dt>${k.name}</dt><dd>${esc(k.formula)}</dd>`).join('');
   }
@@ -198,6 +229,12 @@
     $('csv').onclick = downloadCSV;
     $('reset-targets').onclick = () => { state.targets = {}; store.set('hrkpi.targets', {}); render(); };
 
+    $('lifecycle').addEventListener('click', e => {
+      const b = e.target.closest('[data-goto]'); if (!b) return;
+      state.open.add(b.dataset.goto); render();
+      const row = $('kpi-' + b.dataset.goto);
+      row.scrollIntoView({ behavior: 'smooth', block: 'center' }); row.focus({ preventScroll: true });
+    });
     const tb = $('kpi-table').querySelector('tbody');
     const toggle = tr => { const id = tr.dataset.id; state.open.has(id) ? state.open.delete(id) : state.open.add(id); render(); };
     tb.addEventListener('click', e => { if (e.target.closest('input')) return; const tr = e.target.closest('tr.kpi'); if (tr) toggle(tr); });
