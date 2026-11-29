@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>HR KPI dashboard - demo</title>
+  <meta name="description" content="End-to-end HR KPI demo for Ethiopian companies: Ethiopian fiscal year, probation in working days, 16 lifecycle KPIs.">
+  <link rel="stylesheet" href="assets/styles.css">
+</head>
+<body>
+  <div class="viz-root">
+    <header class="top">
+      <div>
+        <h1>HR KPI dashboard</h1>
+        <p class="sub">Demo with generated data for a fictional Ethiopian group company. All figures are computed live in your browser.</p>
+      </div>
+      <button id="theme" class="btn ghost" type="button" aria-label="Toggle dark mode">Dark mode</button>
+    </header>
+
+    <section class="filters" aria-label="Filters">
+      <label>Fiscal year <select id="f-efy"></select></label>
+      <label>Division <select id="f-div"></select></label>
+      <label>Contract type
+        <select id="f-type">
+          <option value="">All staff</option>
+          <option value="permanent">Permanent</option>
+          <option value="temporary">Temporary</option>
+        </select>
+      </label>
+      <span class="spacer"></span>
+      <label>Demo seed <input id="f-seed" type="number" min="1" step="1"></label>
+      <button id="regen" class="btn" type="button">Generate new data</button>
+    </section>
+    <p id="period" class="period"></p>
+
+    <section id="tiles" class="tiles" aria-label="Headline figures"></section>
+
+    <section class="grid">
+      <article class="card"><h2>Headcount at month end</h2><p class="hint">Ethiopian months, Hamle to Sene</p><div id="c-headcount"></div></article>
+      <article class="card"><h2>Hires and exits by month</h2>
+        <p class="hint legend"><span><i style="background:var(--series-1)"></i>Hires</span><span><i style="background:var(--series-2)"></i>Exits</span></p>
+        <div id="c-flows"></div></article>
+      <article class="card"><h2>Turnover rate by division</h2><p class="hint">Exits ÷ average headcount</p><div id="c-turnover"></div></article>
+      <article class="card"><h2>Top reasons for leaving</h2><p class="hint">From exit interviews, voluntary leavers</p><div id="c-themes"></div></article>
+    </section>
+
+    <section class="card">
+      <div class="row-head">
+        <div><h2>KPI scorecard</h2><p class="hint">Click a KPI to see how it is calculated and the split by division. Targets are editable and saved in this browser.</p></div>
+        <button id="reset-targets" class="btn ghost" type="button">Reset targets</button>
+      </div>
+      <div class="table-wrap"><table id="kpi-table" class="table">
+        <thead><tr><th>Stage</th><th>KPI</th><th class="num">Value</th><th class="num">vs last year</th><th class="num">Target</th><th>Status</th></tr></thead>
+        <tbody></tbody>
+      </table></div>
+    </section>
+
+    <section class="card">
+      <div class="row-head">
+        <div><h2>Employee records</h2><p class="hint">Everyone employed at any point in the selected year, after filters.</p></div>
+        <div class="row-actions">
+          <input id="search" type="search" placeholder="Search name, title or reason" aria-label="Search employees">
+          <button id="csv" class="btn ghost" type="button">Download CSV</button>
+        </div>
+      </div>
+      <div class="table-wrap"><table id="emp-table" class="table">
+        <thead><tr><th>ID</th><th>Name</th><th>Division</th><th>Title</th><th>Type</th><th>Hired</th><th>Probation ends</th><th>Exit</th><th>Reason</th></tr></thead>
+        <tbody></tbody>
+      </table></div>
+      <div class="pager"><button id="prev" class="btn ghost" type="button">Previous</button><span id="page-info"></span><button id="next" class="btn ghost" type="button">Next</button></div>
+    </section>
+
+    <section class="card methods">
+      <h2>How the numbers work</h2>
+      <ul>
+        <li><b>Fiscal year:</b> Ethiopian fiscal year, Hamle 1 to Sene 30 (about 8 July to 7 July). Pagume is reported with Nehase.</li>
+        <li><b>Average headcount:</b> mean of the 12 month-end headcounts. A person counts on a day if hired on or before it and not yet exited.</li>
+        <li><b>Probation:</b> 60 working days from the first day of work (Labour Proclamation 1156/2019, art. 11). Sundays and public holidays are not counted. Movable holidays in the demo list are approximate.</li>
+        <li><b>Status:</b> on target, near target (within 10%), or off target. Change the targets in the scorecard.</li>
+        <li><b>Demo story:</b> a new recruitment process starts in EFY 2018, so time to hire and review completion improve that year.</li>
+      </ul>
+      <dl id="defs"></dl>
+    </section>
+
+    <footer>HR KPI demo · open source · the same calculations are available in Python in <code>backend/kpi_engine.py</code></footer>
+  </div>
+
+  <script src="assets/ethiopian.js"></script>
+  <script src="assets/data.js"></script>
+  <script src="assets/engine.js"></script>
+  <script src="assets/charts.js"></script>
+  <script src="assets/app.js"></script>
+</body>
+</html>
